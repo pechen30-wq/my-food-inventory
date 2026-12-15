@@ -1,0 +1,23 @@
+const C=require('./core.js');
+const n=(function(C){
+ const a=(ok,msg)=>{if(!ok)throw Error(msg)};
+ const p={name:"Молоко",qty:"1 л",place:"fridge",category:"dairy",expiry:"2026-12-17"};
+ const x={id:"op-a",itemId:"milk",rev:1,value:p}, y={id:"op-b",itemId:"milk",rev:2,value:null}, z={id:"op-c",itemId:"fish",rev:1,value:{...p,name:"Рыба",category:"fish"}};
+ a(C.days("2026-12-17",new Date(2026,11,15,23,59))===2,"calendar days");
+ a(C.days("",new Date())===null,"unknown expiry");
+ a(C.days("2026-12-14",new Date(2026,11,15))===-1,"expired");
+ a(C.visible([y,x,z,x]).length===1 && C.visible([y,x,z,x])[0].id==="fish","delete wins, duplicates ignored");
+ a(JSON.stringify(C.visible([x,y,z]))===JSON.stringify(C.visible([z,y,x])),"order independent");
+ const tie={...x,id:"op-z",value:{...p,name:"Кефир"}};
+ a(C.visible([tie,x])[0].name==="Кефир","deterministic concurrent edits");
+ a(C.nextRev([x,y,z],"milk")===3,"revision");
+ a(C.mergeState({ops:[x],sent:[],seen:[]},{ops:[y],sent:["op-b"],seen:["f"]}).ops.length===2,"offline union");
+ a(C.mergeState({ops:[x],sent:[],seen:[]},{ops:[x],sent:["op-a"],seen:[]}).sent.includes("op-a"),"ack union");
+ a(C.product({...p,expiry:"2026-02-31"})===null,"reject impossible date");
+ a(C.product({...p,name:" "})===null,"reject blank");
+ a(C.importList([{...p,id:"old"}]).length===1,"legacy import");
+ a(C.importList({items:[p]}).length===1,"wrapped import");
+ let bad=false;try{C.importList([p,{name:"bad"}])}catch(e){bad=true}a(bad,"invalid import rejected entirely");
+ return 14;
+})(C);
+console.log(n+' checks passed');
